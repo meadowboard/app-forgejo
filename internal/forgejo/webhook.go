@@ -17,7 +17,7 @@ import (
 
 	"github.com/meadowboard/sdk-go/extsync"
 
-	"github.com/meadowboard/app-forgejo/internal/devlinks"
+	"github.com/meadowboard/sdk-go/devlinks"
 )
 
 // Target receives the changes Forgejo reports. extsync.Syncer implements it.

@@ -22,12 +22,12 @@ import (
 	"github.com/meadowboard/sdk-go/webhooks"
 
 	"github.com/meadowboard/app-forgejo/internal/config"
-	"github.com/meadowboard/app-forgejo/internal/devlinks"
 	"github.com/meadowboard/app-forgejo/internal/forgejo"
 	"github.com/meadowboard/app-forgejo/internal/manifest"
 	"github.com/meadowboard/app-forgejo/internal/messages"
 	"github.com/meadowboard/app-forgejo/internal/panel"
 	"github.com/meadowboard/app-forgejo/internal/store"
+	"github.com/meadowboard/sdk-go/devlinks"
 )
 
 // version is set at build time with -ldflags "-X main.version=…".

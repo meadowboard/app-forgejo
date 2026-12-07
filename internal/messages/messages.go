@@ -9,8 +9,8 @@ import (
 
 	"github.com/meadowboard/sdk-go/extsync"
 
-	"github.com/meadowboard/app-forgejo/internal/devlinks"
 	"github.com/meadowboard/app-forgejo/locales"
+	"github.com/meadowboard/sdk-go/devlinks"
 )
 
 // Messages formats the app's messages in one language.
