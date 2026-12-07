@@ -1,0 +1,6 @@
+{
+  "app.name": "Forgejo",
+  "app.description": "Keeps items in sync with Forgejo issues in both directions, and links pull requests, branches and commits to the items they name. Changes made on Forgejo come back as proposals for review.",
+  "fields.issue": "Forgejo issue",
+  "fields.issue_url": "Forgejo issue link"
+}
