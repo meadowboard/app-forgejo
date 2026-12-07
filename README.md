@@ -49,8 +49,11 @@ The app needs PostgreSQL 16 or newer, a Forgejo access token and a public `https
 ```sh
 go test -short ./...   # unit tests
 go test ./...          # and the store's tests against PostgreSQL (needs Docker)
+./scripts/e2e.sh       # end-to-end tests against a real server (needs Docker)
 golangci-lint run
 ```
+
+The end-to-end tests in `e2e/` build the server at the commit pinned in `e2e/SERVER_VERSION`, start it with PostgreSQL and a test mail server, sign in as the workspace owner, and install the app from its manifest. A fake Forgejo API stands in for a Forgejo instance, and the tests send it signed webhooks. They check, through Meadowboard's public API, that items become issues and their changes and comments reach Forgejo, that edits and new issues on Forgejo come back as proposals (and a rejected one is undone on the issue), that comments are copied once, that pull requests show in the side panel and a merged one proposes closing the item, that a cancelled item's issue is closed without the app proposing anything back, that a reopened issue proposes reopening its item, and that a confidential item never reaches Forgejo.
 
 Set `MB_TEST_PG_IMAGE` (for example `postgres:16`) to test the store against another PostgreSQL version.
 
