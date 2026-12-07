@@ -6,13 +6,18 @@ import (
 	"crypto/sha256"
 	"encoding/hex"
 	"encoding/json"
+	"fmt"
 	"io"
 	"log/slog"
 	"net/http"
+	"net/url"
 	"strconv"
 	"strings"
+	"time"
 
 	"github.com/meadowboard/sdk-go/extsync"
+
+	"github.com/meadowboard/app-forgejo/internal/devlinks"
 )
 
 // Target receives the changes Forgejo reports. extsync.Syncer implements it.
@@ -21,13 +26,24 @@ type Target interface {
 	CommentAdded(ctx context.Context, c extsync.Comment) error
 }
 
-// Webhook receives Forgejo webhook deliveries for issues and issue comments.
+// Links receives the pull requests, branches and commits Forgejo reports.
+// devlinks.Linker implements it.
+type Links interface {
+	PullRequest(ctx context.Context, pr devlinks.PullRequestEvent) error
+	BranchCreated(ctx context.Context, repo, branch, url string, at time.Time) error
+	Commits(ctx context.Context, commits []devlinks.CommitEvent) error
+}
+
+// Webhook receives Forgejo webhook deliveries for issues, issue comments,
+// pull requests, pushes and new branches.
 // It verifies each delivery's X-Forgejo-Signature, answers at once and hands
 // the change to Target in the background, one at a time.
 type Webhook struct {
 	// Secret is the webhook's secret, as entered on Forgejo.
 	Secret string
 	Target Target
+	// Links, when set, receives pull requests, branches and commits.
+	Links Links
 	// Self returns the app's own Forgejo login, so its own comments aren't
 	// copied back. It may return "" when unknown.
 	Self   func() string
@@ -138,8 +154,15 @@ type delivery struct {
 // parse turns a delivery into a job, or nil for a delivery the app doesn't
 // act on.
 func (h *Webhook) parse(event string, body []byte) (func(context.Context), error) {
-	if event != "issues" && event != "issue_comment" {
-		return nil, nil // ping and everything else
+	switch event {
+	case "pull_request", "push", "create":
+		if h.Links == nil {
+			return nil, nil
+		}
+		return h.parseDev(event, body)
+	case "issues", "issue_comment":
+	default:
+		return nil, nil // everything else
 	}
 	var d delivery
 	if err := json.Unmarshal(body, &d); err != nil {
@@ -190,4 +213,97 @@ func (h *Webhook) parse(event string, body []byte) (func(context.Context), error
 		}, nil
 	}
 	return nil, nil
+}
+
+type devDelivery struct {
+	Action     string `json:"action"`
+	Repository *struct {
+		FullName string `json:"full_name"`
+		HTMLURL  string `json:"html_url"`
+	} `json:"repository"`
+	PullRequest *struct {
+		Number    int       `json:"number"`
+		HTMLURL   string    `json:"html_url"`
+		Title     string    `json:"title"`
+		Body      string    `json:"body"`
+		State     string    `json:"state"`
+		Merged    bool      `json:"merged"`
+		UpdatedAt time.Time `json:"updated_at"`
+		Head      struct {
+			Ref string `json:"ref"`
+		} `json:"head"`
+	} `json:"pull_request"`
+	// push
+	Commits []struct {
+		ID        string    `json:"id"`
+		Message   string    `json:"message"`
+		URL       string    `json:"url"`
+		Timestamp time.Time `json:"timestamp"`
+	} `json:"commits"`
+	// create
+	Ref     string `json:"ref"`
+	RefType string `json:"ref_type"`
+}
+
+// maxCommits caps the commits of one push that are linked.
+const maxCommits = 20
+
+func (h *Webhook) parseDev(event string, body []byte) (func(context.Context), error) {
+	var d devDelivery
+	if err := json.Unmarshal(body, &d); err != nil {
+		return nil, err
+	}
+	if d.Repository == nil || !ValidRepo(d.Repository.FullName) {
+		return nil, nil
+	}
+	repo := d.Repository.FullName
+	var run func(ctx context.Context) error
+	switch event {
+	case "pull_request":
+		switch d.Action {
+		case "opened", "edited", "closed", "reopened", "synchronized":
+		default:
+			return nil, nil
+		}
+		pr := d.PullRequest
+		if pr == nil || pr.Number <= 0 {
+			return nil, nil
+		}
+		ev := devlinks.PullRequestEvent{
+			Repository: repo, Number: pr.Number, URL: pr.HTMLURL, Title: pr.Title, Body: pr.Body,
+			Branch: pr.Head.Ref, State: pr.State, UpdatedAt: pr.UpdatedAt,
+		}
+		if pr.Merged {
+			ev.State = "merged"
+		}
+		run = func(ctx context.Context) error { return h.Links.PullRequest(ctx, ev) }
+	case "push":
+		var commits []devlinks.CommitEvent
+		for _, c := range d.Commits {
+			if len(commits) == maxCommits {
+				break
+			}
+			commits = append(commits, devlinks.CommitEvent{Repository: repo, SHA: c.ID, URL: c.URL, Message: c.Message, Time: c.Timestamp})
+		}
+		if len(commits) == 0 {
+			return nil, nil
+		}
+		run = func(ctx context.Context) error { return h.Links.Commits(ctx, commits) }
+	case "create":
+		if d.RefType != "branch" || d.Ref == "" {
+			return nil, nil
+		}
+		branch, at := d.Ref, time.Now().UTC()
+		segments := strings.Split(branch, "/")
+		for i, seg := range segments {
+			segments[i] = url.PathEscape(seg)
+		}
+		link := fmt.Sprintf("%s/src/branch/%s", d.Repository.HTMLURL, strings.Join(segments, "/"))
+		run = func(ctx context.Context) error { return h.Links.BranchCreated(ctx, repo, branch, link, at) }
+	}
+	return func(ctx context.Context) {
+		if err := run(ctx); err != nil && ctx.Err() == nil {
+			h.logger().ErrorContext(ctx, "forgejo: linking failed", "event", event, "repository", repo, "error", err)
+		}
+	}, nil
 }

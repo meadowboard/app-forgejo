@@ -15,6 +15,7 @@ func full() map[string]string {
 		"MEADOWBOARD_URL":              "https://acme.meadowboard.com/",
 		"MEADOWBOARD_CLIENT_ID":        "0193c9e2-0000-7000-8000-000000000001",
 		"MEADOWBOARD_CLIENT_SECRET":    "mbcs_x",
+		"MEADOWBOARD_SIGNING_SECRET":   "whsec_AAAA",
 		"DATABASE_URL":                 "postgres://localhost/app",
 		"FORGEJO_URL":                  "https://code.example.org/",
 		"FORGEJO_TOKEN":                "tok",
@@ -53,6 +54,7 @@ func TestLoad_Rejects(t *testing.T) {
 		want string
 	}{
 		{"missing secret", "FORGEJO_WEBHOOK_SECRET", "", "FORGEJO_WEBHOOK_SECRET"},
+		{"missing signing secret", "MEADOWBOARD_SIGNING_SECRET", "", "MEADOWBOARD_SIGNING_SECRET"},
 		{"bad url", "MEADOWBOARD_URL", "acme", "MEADOWBOARD_URL"},
 		{"missing forgejo", "FORGEJO_URL", "", "FORGEJO_URL"},
 		{"bad forgejo url", "FORGEJO_URL", "code.example.org", "FORGEJO_URL"},

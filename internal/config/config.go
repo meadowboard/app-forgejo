@@ -36,6 +36,9 @@ type Sync struct {
 	ForgejoURL    string
 	ForgejoToken  string
 	WebhookSecret string
+	// SigningSecret is the app's signing secret ("whsec_…"), from the
+	// install, which signs Meadowboard's requests for the side panel.
+	SigningSecret string
 	Routes        []Route
 }
 
@@ -72,11 +75,13 @@ func Load(getenv func(string) string) (*Config, error) {
 		ForgejoURL:     strings.TrimSuffix(getenv("FORGEJO_URL"), "/"),
 		ForgejoToken:   getenv("FORGEJO_TOKEN"),
 		WebhookSecret:  getenv("FORGEJO_WEBHOOK_SECRET"),
+		SigningSecret:  getenv("MEADOWBOARD_SIGNING_SECRET"),
 	}
 	var missing []string
 	for name, v := range map[string]string{
 		"MEADOWBOARD_URL":            s.MeadowboardURL,
 		"MEADOWBOARD_CLIENT_SECRET":  s.ClientSecret,
+		"MEADOWBOARD_SIGNING_SECRET": s.SigningSecret,
 		"DATABASE_URL":               s.DatabaseURL,
 		"FORGEJO_URL":                s.ForgejoURL,
 		"FORGEJO_TOKEN":              s.ForgejoToken,
