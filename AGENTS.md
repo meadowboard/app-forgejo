@@ -25,7 +25,6 @@ The Forgejo app: a first-party Meadowboard app that keeps Meadowboard items and 
 cmd/meadowboard-forgejo/ The binary: one HTTP server plus the sync workers
 internal/config/         Configuration from the environment
 internal/forgejo/        Forgejo REST client (an extsync.Tracker), webhook receiver and catch-up poller
-internal/devlinks/       Links pull requests, branches and commits to the items they name
 internal/panel/          The declarative side panel on items
 internal/messages/       Formats the text the app writes, from locales/
 internal/store/          The app's PostgreSQL store; the only package with SQL
@@ -33,7 +32,7 @@ internal/manifest/       The app manifest that Meadowboard fetches
 locales/                 ICU MessageFormat catalogue (en); cs and de come from Weblate
 ```
 
-Sync logic that doesn't depend on Forgejo (links between items and external issues, change tracking, conflicts, retries) belongs in the SDK, so other trackers' apps share it. This repository holds only what is specific to Forgejo.
+Sync logic that doesn't depend on Forgejo (links between items and external issues, change tracking, conflicts, retries, and linking pull requests, branches and commits to items) belongs in the SDK, so other trackers' apps share it. This repository holds only what is specific to Forgejo.
 
 App rules on top of the shared ones:
 
