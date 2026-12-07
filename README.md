@@ -44,6 +44,17 @@ The app needs PostgreSQL 16 or newer, a Forgejo access token and a public `https
 | `FORGEJO_WEBHOOK_SECRET` | The secret of the Forgejo webhook. |
 | `MEADOWBOARD_FORGEJO_ROUTES` | A JSON list of routes, for example `[{"project_id": "0193…", "repository": "acme/api", "import_issues": true, "create_issues": false}]`. |
 
+### As a container
+
+The `Dockerfile` builds a small image that runs the app as an unprivileged user on port 8080. Pass the settings above as environment variables:
+
+```sh
+docker build --build-arg VERSION=1.0.0 -t meadowboard-forgejo .
+docker run -p 8080:8080 -e MEADOWBOARD_FORGEJO_BASE_URL=https://forgejo-app.example.com meadowboard-forgejo
+```
+
+Put a TLS-terminating proxy in front of it for the `https` address. If the app and Meadowboard run on the same private network, list the app's host name in the server's `MB_TRUSTED_APP_HOSTS`.
+
 ## Develop
 
 ```sh
