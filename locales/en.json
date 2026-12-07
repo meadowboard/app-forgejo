@@ -2,5 +2,9 @@
   "app.name": "Forgejo",
   "app.description": "Keeps items in sync with Forgejo issues in both directions, and links pull requests, branches and commits to the items they name. Changes made on Forgejo come back as proposals for review.",
   "fields.issue": "Forgejo issue",
-  "fields.issue_url": "Forgejo issue link"
+  "fields.issue_url": "Forgejo issue link",
+  "comment.to_forgejo": "**{author}** commented in Meadowboard:\n\n{body}",
+  "comment.to_forgejo_unknown": "Comment from Meadowboard:\n\n{body}",
+  "comment.from_forgejo": "**@{author}** [commented on Forgejo]({url}):\n\n{body}",
+  "proposal.rationale": "Changed on Forgejo in [{issue}]({url})."
 }
