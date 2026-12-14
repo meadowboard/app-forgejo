@@ -1,1 +1,21 @@
-{}
+{
+    "app.description": "Udržuje položky v obousměrné synchronizaci s úkoly na Forgejo a propojuje pull requesty, větve a commity s položkami, které uvádějí. Změny provedené na Forgejo se vracejí jako návrhy ke kontrole.",
+    "panel.commit": "{sha} {title}",
+    "panel.empty": "Na Forgejo tuto položku zatím nic neuvádí. Vložte odkaz na položku, například MDW-12, do názvu větve, zprávy commitu nebo názvu pull requestu.",
+    "panel.issue": "Úkol {issue}",
+    "comment.from_forgejo": "**@{author}** [přidal(a) komentář na Forgejo]({url}):\n\n{body}",
+    "proposal.rationale": "Změněno na Forgejo v [{issue}]({url}).",
+    "panel.branches": "Větve",
+    "fields.issue_url": "Odkaz na úkol na Forgejo",
+    "panel.pull_request_merged": "#{number} {title} (sloučený)",
+    "comment.to_forgejo": "**{author}** přidal(a) komentář v Meadowboardu:\n\n{body}",
+    "proposal.merged_rationale": "Pull request [{title}]({url}) byl sloučen a uvádí, že tuto položku uzavírá.",
+    "panel.pull_request_closed": "#{number} {title} (uzavřený)",
+    "fields.issue": "Úkol na Forgejo",
+    "panel.title": "Forgejo",
+    "panel.pull_requests": "Pull requesty",
+    "panel.pull_request_open": "#{number} {title} (otevřený)",
+    "panel.commits": "Commity",
+    "comment.to_forgejo_unknown": "Komentář z Meadowboardu:\n\n{body}",
+    "app.name": "Forgejo"
+}
