@@ -1,1 +1,21 @@
-{}
+{
+    "app.name": "Forgejo",
+    "app.description": "Håller poster synkroniserade med ärenden på Forgejo i båda riktningarna och länkar pull-förfrågningar, grenar och incheckningar till de poster som de hänvisar till. Ändringar på Forgejo återkommer som förslag för granskning.",
+    "fields.issue": "Forgejo-ärende",
+    "fields.issue_url": "Länk till Forgejo-ärende",
+    "comment.to_forgejo": "**{author}** kommenterade i Meadowboard:\n\n{body}",
+    "comment.to_forgejo_unknown": "Kommentar från Meadowboard:\n\n{body}",
+    "comment.from_forgejo": "**@{author}** [kommenterade på Forgejo]({url}):\n\n{body}",
+    "proposal.rationale": "Ändrad på Forgejo i [{issue}]({url}).",
+    "panel.title": "Forgejo",
+    "panel.issue": "Ärende {issue}",
+    "panel.pull_requests": "Pull-förfrågningar",
+    "panel.pull_request_open": "#{number} {title} (öppen)",
+    "panel.pull_request_merged": "#{number} {title} (sammanslagen)",
+    "panel.pull_request_closed": "#{number} {title} (stängd)",
+    "panel.branches": "Grenar",
+    "panel.commits": "Incheckningar",
+    "panel.commit": "{sha} {title}",
+    "panel.empty": "Inget på Forgejo hänvisar ännu till den här posten. Ange postens referens, till exempel MDW-12, i ett grennamn, ett incheckningsmeddelande eller en pull-förfrågans titel.",
+    "proposal.merged_rationale": "Pull-förfrågan [{title}]({url}) slogs samman och anger att den stänger den här posten."
+}
