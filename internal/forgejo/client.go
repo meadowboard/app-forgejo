@@ -15,6 +15,7 @@ import (
 	"strings"
 	"time"
 
+	"github.com/meadowboard/sdk-go/devlinks"
 	"github.com/meadowboard/sdk-go/extsync"
 )
 
@@ -94,6 +95,9 @@ type issue struct {
 	UpdatedAt   time.Time  `json:"updated_at"`
 	PullRequest *struct{}  `json:"pull_request"`
 	User        *user      `json:"user"`
+	Repository  struct {
+		FullName string `json:"full_name"`
+	} `json:"repository"`
 }
 
 type user struct {
@@ -154,6 +158,65 @@ func (c *Client) Issue(ctx context.Context, key string) (*extsync.Issue, error) 
 		return nil, extsync.ErrIssueNotFound
 	}
 	return c.toIssue(ctx, repo, &is)
+}
+
+// IssueRepository returns the repository an issue is in now. It differs from
+// the key's when the repository was renamed or moved.
+func (c *Client) IssueRepository(ctx context.Context, key string) (string, error) {
+	repo, n, err := ParseIssueKey(key)
+	if err != nil {
+		return "", err
+	}
+	var is issue
+	if err := c.do(ctx, http.MethodGet, repoPath(repo, "issues", strconv.Itoa(n)), nil, &is); err != nil {
+		return "", err
+	}
+	if !ValidRepo(is.Repository.FullName) {
+		return "", fmt.Errorf("forgejo: issue %s has no repository", key)
+	}
+	return is.Repository.FullName, nil
+}
+
+// PullRequest reads a pull request. It returns extsync.ErrIssueNotFound when
+// there is none.
+func (c *Client) PullRequest(ctx context.Context, repo string, n int) (*devlinks.PullRequestEvent, error) {
+	if !ValidRepo(repo) {
+		return nil, fmt.Errorf("forgejo: invalid repository %q", repo)
+	}
+	var pr struct {
+		Number    int       `json:"number"`
+		HTMLURL   string    `json:"html_url"`
+		Title     string    `json:"title"`
+		Body      string    `json:"body"`
+		State     string    `json:"state"`
+		Merged    bool      `json:"merged"`
+		UpdatedAt time.Time `json:"updated_at"`
+		Head      struct {
+			Ref string `json:"ref"`
+		} `json:"head"`
+		Base struct {
+			Repo struct {
+				FullName string `json:"full_name"`
+			} `json:"repo"`
+		} `json:"base"`
+	}
+	if err := c.do(ctx, http.MethodGet, repoPath(repo, "pulls", strconv.Itoa(n)), nil, &pr); err != nil {
+		return nil, err
+	}
+	out := &devlinks.PullRequestEvent{
+		Repository: pr.Base.Repo.FullName,
+		Number:     pr.Number,
+		URL:        pr.HTMLURL,
+		Title:      pr.Title,
+		Body:       pr.Body,
+		Branch:     pr.Head.Ref,
+		State:      pr.State,
+		UpdatedAt:  pr.UpdatedAt,
+	}
+	if pr.Merged {
+		out.State = "merged"
+	}
+	return out, nil
 }
 
 // CreateIssue creates an issue in repo, closed if s is closed.

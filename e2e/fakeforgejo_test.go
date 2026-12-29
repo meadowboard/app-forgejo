@@ -38,6 +38,11 @@ type fakeIssue struct {
 	UpdatedAt   time.Time  `json:"updated_at"`
 	PullRequest *struct{}  `json:"pull_request"`
 	User        fakeUser   `json:"user"`
+	Repository  fakeRepo   `json:"repository"`
+}
+
+type fakeRepo struct {
+	FullName string `json:"full_name"`
 }
 
 type fakeUser struct {
@@ -141,6 +146,13 @@ func startFakeForgejo(t *testing.T, repo, login, token string) *fakeForgejo {
 		}
 		writeJSON(w, http.StatusCreated, f.Comment(n, in.Body, login))
 	})
+	mux.HandleFunc("GET /api/v1/repos/"+repo+"/pulls/77", func(w http.ResponseWriter, _ *http.Request) {
+		writeJSON(w, http.StatusOK, map[string]any{
+			"number": 77, "html_url": "https://forgejo.example/" + repo + "/pulls/77", "title": "Keep the session alive",
+			"state": "open", "merged": false, "updated_at": time.Now().UTC(),
+			"head": map[string]any{"ref": "session"}, "base": map[string]any{"repo": map[string]any{"full_name": repo}},
+		})
+	})
 	srv := httptest.NewServer(http.HandlerFunc(func(w http.ResponseWriter, r *http.Request) {
 		if r.Header.Get("Authorization") != "token "+token {
 			writeJSON(w, http.StatusUnauthorized, map[string]string{"message": "token is required"})
@@ -187,6 +199,7 @@ func (f *fakeForgejo) Open(title, body, login string) fakeIssue {
 	is := &fakeIssue{
 		Number: n, HTMLURL: f.issueURL(n), Title: title, Body: body, State: "open",
 		UpdatedAt: time.Now().UTC(), User: fakeUser{Login: login},
+		Repository: fakeRepo{FullName: f.repo},
 	}
 	f.issues[n] = is
 	return *is
